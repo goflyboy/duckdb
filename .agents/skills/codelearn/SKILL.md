@@ -1,6 +1,6 @@
 ---
 name: codelearn
-description: "Code-learning / code-reverse-engineering mode. Use when the user says they are learning a codebase or asks to explain, walk through, trace, or interpret existing code — e.g. '我在学习', '请帮我解读', '帮我分析这个流程', '这段代码怎么走', 'learn/understand this code'. Produces timestamped Markdown study notes under mylearn/ containing Mermaid sequence diagrams, explicit core data structures, and a single concrete sample data (样例数据) that threads through every diagram. READ-ONLY on existing source: never modifies existing logic code so the repo stays easy to sync with upstream."
+description: "Code-learning / code-reverse-engineering mode. Use when the user says they are learning a codebase or asks to explain, walk through, trace, or interpret existing code — e.g. '我在学习', '请帮我解读', '帮我分析这个流程', '这段代码怎么走', 'learn/understand this code'. Produces timestamped Markdown study notes under mylearn/ that open with a Summary (the user's original question quoted verbatim + a 3-5 sentence answer), and contain Mermaid sequence diagrams, explicit core data structures, and a single concrete sample data (样例数据) that threads through every diagram. READ-ONLY on existing source: never modifies existing logic code so the repo stays easy to sync with upstream."
 ---
 
 # CodeLearn — 代码学习 / 解读模式
@@ -30,16 +30,21 @@ description: "Code-learning / code-reverse-engineering mode. Use when the user s
 3. **画时序图**：按样例数据，把调用链从上到下画出来，每个关键步骤标注该样例数据此刻的取值。
 4. **画数据结构图**：用 classDiagram 表达核心对象及其关系，字段与源码对应。
 5. **写代码走读**：把样例数据沿着源码逐段解释，标注 `file:line`。
-6. **落盘**：写到 `mylearn/` 下的新 `.md` 文件（命名见下）。
-7. **对话里回一句摘要**：给出结论 + 生成的文件路径，正文以文件为准。
+6. **写 Summary**：在文件开头写「原始问话（逐字引用）+ 3~5 句答案总结」，见下节硬性要求。
+7. **落盘**：写到 `mylearn/` 下的新 `.md` 文件（命名见下）。
+8. **对话里回一句摘要**：给出 Summary（原始问话 + 3~5 句答案）+ 生成的文件路径，正文以文件为准。
 
 > 不要在 `mylearn/` 之外创建任何文件；不要改 `.gitignore` 等已跟踪文件（需要忽略产物时用本地 `.git/info/exclude`）。
 
-## 输出文件的硬性要求（三条缺一不可）
+## 输出文件的硬性要求（四条缺一不可）
 
-1. **时序图（Sequence Diagram）**：讲程序代码流程时，必须用 Mermaid `sequenceDiagram` 把执行链路画出来。
-2. **核心数据结构 / 核心数据对象**：必须显式列出（名称、职责、关键字段、定义位置），并用 `classDiagram` 表达关系。
-3. **样例数据贯穿**：画时序图 / 对象图 / 流程图时，**必须**用一个具体样例数据把它串起来，不能泛泛而谈。
+1. **Summary（放在正文最前面）**：文件标题下第一节必须是 `## 0. Summary`，包含两部分：
+   - **原始问话**：**逐字引用**用户这次的原话（含口语、错别字、代码片段、行号引用），用引用块或 `**原始问话**：` 前缀，不要改写成"问题概述"。
+   - **答案总结**：**3~5 句话**（不多不少）说清「是什么 / 为什么这样设计 / 怎么用 / 结论与关键数据」。允许带 1~2 个关键数值或 `file:line`，但不要展开成段落。
+   - Summary 必须能**脱离正文独立读懂**；对话里的回复也要包含同样的这两部分。
+2. **时序图（Sequence Diagram）**：讲程序代码流程时，必须用 Mermaid `sequenceDiagram` 把执行链路画出来。
+3. **核心数据结构 / 核心数据对象**：必须显式列出（名称、职责、关键字段、定义位置），并用 `classDiagram` 表达关系。
+4. **样例数据贯穿**：画时序图 / 对象图 / 流程图时，**必须**用一个具体样例数据把它串起来，不能泛泛而谈。
    - 先给出样例（表、值、SQL、期望结果等），后面每张图都复用同一份数据。
    - 图里的消息、字段、分支都要带上这个样例的真实取值。
 
@@ -68,6 +73,8 @@ description: "Code-learning / code-reverse-engineering mode. Use when the user s
 
 ## 反例（不要这样）
 
+- ❌ 文件开头没有 `## 0. Summary`，或把原始问话改写成"问题概述"而不是逐字引用。
+- ❌ Summary 写成 6 句以上的长篇，或只有 1~2 句的敷衍。
 - ❌ 只贴大段源码解释，没有时序图。
 - ❌ 画图但用 `foo()`、`value1` 这种占位符，不接样例数据。
 - ❌ 读代码时顺手改了两行逻辑「为了看清」——禁止。

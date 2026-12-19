@@ -5,6 +5,7 @@
 #include "thrift/protocol/TProtocol.h"
 
 #include <functional>
+#include <memory>
 #include <scoped_allocator>
 #include <string>
 
@@ -28,30 +29,42 @@ public:
 	};
 
 public:
-	ParquetArenaAllocator(duckdb::ArenaAllocator &arena_p) noexcept : arena(arena_p) { // NOLINT: implicit conversion
+	//! NOTE (local build fix, MSVC): std::scoped_allocator_adaptor value-initializes its outer allocator
+	//! (_Scoped_base() : _Outer() {} in MSVC's <scoped_allocator>), so the outer allocator must be
+	//! default-constructible even when that constructor is never called. std::reference_wrapper is not,
+	//! so we store a pointer instead and let a default-constructed allocator fall back to the regular heap.
+	ParquetArenaAllocator() noexcept : arena(nullptr) {
+	}
+	ParquetArenaAllocator(duckdb::ArenaAllocator &arena_p) noexcept : arena(&arena_p) { // NOLINT: implicit conversion
 	}
 	template <class U>
 	ParquetArenaAllocator(const ParquetArenaAllocator<U> &other) noexcept // NOLINT: implicit conversion
-	    : arena(other.GetArena()) {
+	    : arena(other.arena) {
 	}
 
 	T *allocate(std::size_t n) { // NOLINT: match stl case
 		if (n > static_cast<std::size_t>(-1) / sizeof(T)) {
 			throw std::bad_array_new_length();
 		}
-		arena.get().AlignNext();
-		return reinterpret_cast<T *>(arena.get().Allocate(n * sizeof(T)));
+		if (!arena) {
+			return std::allocator<T>().allocate(n);
+		}
+		arena->AlignNext();
+		return reinterpret_cast<T *>(arena->Allocate(n * sizeof(T)));
 	}
-	void deallocate(T *, std::size_t) noexcept { // NOLINT: match stl case
+	void deallocate(T *p, std::size_t n) noexcept { // NOLINT: match stl case
+		if (!arena) {
+			std::allocator<T>().deallocate(p, n);
+		}
 	}
 
 	duckdb::ArenaAllocator &GetArena() const {
-		return arena.get();
+		return *arena;
 	}
 
 	template <class U>
 	bool operator==(const ParquetArenaAllocator<U> &other) const noexcept {
-		return &arena.get() == &other.GetArena();
+		return arena == other.arena;
 	}
 	template <class U>
 	bool operator!=(const ParquetArenaAllocator<U> &other) const noexcept {
@@ -59,7 +72,11 @@ public:
 	}
 
 private:
-	std::reference_wrapper<duckdb::ArenaAllocator> arena;
+	template <class U>
+	friend class ParquetArenaAllocator;
+
+private:
+	duckdb::ArenaAllocator *arena;
 };
 
 //! Nested containers/strings/structs are constructed with the arena of their parent

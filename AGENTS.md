@@ -500,3 +500,10 @@ This regenerates:
 - `extension/extension_config.cmake` - Extension configuration
 - `scripts/format.py` - Code formatter
 - `scripts/generate_*.py` - Code generation scripts
+
+## 长期记忆：问答归档（KM-Q）
+
+在本仓库中对用户提出的问题/沟通进行回复时，必须同时完成两件事：
+
+1. **解决问题**：把用户的问题真正解决掉（例如修改代码、补测试、给出结论）。
+2. **归档问答**：调用 `km-q` skill（`C:\Users\Administrator\.agents\skills\km-q\SKILL.md`），把解释过程与结果（问答结果）按该 skill 的流程生成 `Q_{YYYYMMDD}_{slug}.md`，**保存到仓库上一层目录 `../`**（在 km-q 入参中结果路径写 `../`）。原文（上下文来源）即用户本次提问所针对的代码/文件或当前对话内容；若没有明确的"原文文件"，则以本次问答的上下文作为原文，按 skill 规范落盘并保持 wikilink 回链。
